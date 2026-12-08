@@ -325,7 +325,7 @@ table.uq td.uq-fw, table.cmx td.rl, table.hm th.hm-row{ position:sticky; left:0;
     </div>
     <div class="hm-solo-note" id="hmSoloNote"></div>
     <div class="hm-scroll"><table class="hm" id="hmTable"></table></div>
-    <div class="hm-foot">Each selected year shows 12 months; with Combine years on, the same month of every selected year is added together into one plain Jan–Dec set of columns. Open Rally-No Entry is not a framework, so those days count as days without one; click its chip above to see them in pink.</div>
+    <div class="hm-foot">Each selected year shows 12 months; with Combine years on, the same month of every selected year is added together into one plain Jan–Dec set of columns. Open Rally-No Entry is not a framework, so those days count as days without one; click its chip above to see them in pink. A month becomes active as soon as it has logged days, even before a framework is recorded on them; dotted blanks are months with no logged days yet.</div>
     <div class="hm-lower">
       <div class="hm-box"><h4>Top frameworks visible on high-probability days</h4><div id="hmTop"></div></div>
       <div class="hm-box"><h4>Month by month</h4><div id="hmMonths"></div></div>
@@ -334,7 +334,7 @@ table.uq td.uq-fw, table.cmx td.rl, table.hm th.hm-row{ position:sticky; left:0;
 
   <div class="section-title">Low Probability Days · FOMC · CPI · NFP (+1 day before) · PPI · J.HOLE · MIDTERMS · ELECTION</div>
   <div class="chart-panel lp-panel" id="lpPanel">
-    <div class="hm-sub">Low-probability days are FOMC, CPI and NFP days and the trading day before each, plus PPI, J.HOLE, MIDTERMS and ELECTION days (tagged in the Indices Log name). This card compares how often an AM framework appeared on those days against all other days. It covers every keyed month and ignores the heatmap's year selector and low-probability toggle.</div>
+    <div class="hm-sub">Low-probability days are FOMC, CPI and NFP days and the trading day before each, plus PPI, J.HOLE, MIDTERMS and ELECTION days (tagged in the Indices Log name). This card compares how often an AM framework appeared on those days against all other days. It covers every logged month and ignores the heatmap's year selector and low-probability toggle.</div>
     <div class="hm-kpis" id="lpKpis"></div>
     <div class="lp-cols">
       <div class="hm-box"><h4>Frameworks seen on low-probability days</h4><div id="lpFw"></div></div>
@@ -515,9 +515,8 @@ function buildModel(data, solo){
   const combine = !!hmCombine;
   const pad = n => String(n).padStart(2,'0');
 
-  // a month is active only if a real framework was recorded on any of its days
-  const fwMonths = new Set();
-  data.days.forEach(([d,l]) => { if (l.some(i => !fws[i].neutral)) fwMonths.add(d.slice(0,7)); });
+  // a month is active as soon as it has logged days, even before any framework is recorded on them
+  const fwMonths = new Set(allDates.map(d => d.slice(0,7)));
 
   // columns: 12 months for each selected year, or 12 plain months (years added together) when combined
   const months = combine
@@ -776,8 +775,7 @@ function renderYearToggle(M){
 function buildLow(data, M){
   const fws = M.fws;
   const dayMap = new Map(data.days.map(([d,l]) => [d,l]));
-  const keyedMonths = new Set();
-  data.days.forEach(([d,l]) => { if (l.some(i => !fws[i].neutral)) keyedMonths.add(d.slice(0,7)); });
+  const keyedMonths = new Set(M.allDates.map(d => d.slice(0,7)));
   const dates = M.allDates.filter(d => keyedMonths.has(d.slice(0,7)));
   const outside = M.allDates.filter(d => !keyedMonths.has(d.slice(0,7)) && M.lowMap.has(d)).length;
   const mk = () => ({ days:0, hit:0, fw:new Array(fws.length).fill(0) });
@@ -812,7 +810,7 @@ function renderLow(M){
   k.innerHTML =
     `<div class="hm-kpi low"><div class="k-label">Low-probability days</div>
       <div class="k-value">${L.low.days}</div>
-      <div class="k-note">${L.total ? pct(L.low.days / L.total) : '0%'} of ${L.total} logged days in months with framework data${L.outside ? ' \u00b7 ' + L.outside + ' more event days sit in earlier months with no framework data (not counted)' : ''}</div></div>
+      <div class="k-note">${L.total ? pct(L.low.days / L.total) : '0%'} of ${L.total} logged days${L.outside ? ' \u00b7 ' + L.outside + ' more event days sit in months with no framework data yet (not counted)' : ''}</div></div>
      <div class="hm-kpi"><div class="k-label">Low days with a framework</div>
       <div class="k-value">${L.low.hit}/${L.low.days} \u00b7 ${pct(lr)}</div>
       <div class="k-note">${L.low.days - L.low.hit} had no framework or NO FRAMEWORK AM</div></div>
@@ -848,8 +846,7 @@ function tierOf(p){ return p >= 60 ? 'top' : p >= 40 ? 'mid' : 'low'; }
 function buildMonthly(data, M){
   const fws = M.fws, F = fws.length;
   const dayMap = new Map(data.days.map(([d,l]) => [d,l]));
-  const keyedMonths = new Set();
-  data.days.forEach(([d,l]) => { if (l.some(i => !fws[i].neutral)) keyedMonths.add(d.slice(0,7)); });
+  const keyedMonths = new Set(M.allDates.map(d => d.slice(0,7)));
   const inst = new Map();
   M.allDates.forEach(d => {
     const k = d.slice(0,7);
